@@ -28,6 +28,12 @@ python calibrate.py
 python tracker.py
 ```
 
+### 4. Run Automated Movement (Optional)
+```bash
+python move.py
+```
+Automatically moves your character toward the closest block using keyboard controls.
+
 ## Features
 
 ### Real-Time Detection
@@ -81,10 +87,26 @@ STATUS: CLOSE (Within 50px)
 
 ## Usage
 
+### Tracker Mode (Manual Control)
 1. **Start your game** - Make sure character and blocks are visible
 2. **Run tracker** - `python tracker.py`
-3. **Monitor status** - Terminal shows real-time updates at 10 FPS
-4. **Stop tracker** - Press `Ctrl+C`
+3. **Monitor status** - Terminal shows real-time direction guidance
+4. **Manual control** - You press the keys based on guidance
+5. **Stop tracker** - Press `Ctrl+C`
+
+### Automated Mode (Auto Movement)
+1. **Start your game** - Make sure character and blocks are visible
+2. **Run auto-mover** - `python move.py`
+3. **Bot takes over** - Automatically presses A/W/D keys and clicks blocks
+4. **Emergency stop** - Press `Ctrl+C`
+
+**Keyboard Controls (Automated):**
+- **A key** = Move LEFT (hold 1 second)
+- **D key** = Move RIGHT (hold 1 second)
+- **W key** = JUMP (hold 1 second)
+- **A+W** = Move LEFT + JUMP (hold 1 second)
+- **D+W** = Move RIGHT + JUMP (hold 1 second)
+- **Mouse Click** = Click on block when distance < 150px (every 2 seconds)
 
 ## Recalibration
 
@@ -97,7 +119,8 @@ This will overwrite the existing calibrated images.
 ## Files
 
 - `calibrate.py` - Calibration tool (3 steps: LEFT character, RIGHT character, block)
-- `tracker.py` - Real-time tracking system with direction detection
+- `tracker.py` - Real-time tracking system with direction detection (manual mode)
+- `move.py` - Automated movement system (bot mode)
 - `assets/character_left_calibrated.png` - Character facing LEFT template
 - `assets/character_right_calibrated.png` - Character facing RIGHT template
 - `assets/reference_block_calibrated.png` - Block template

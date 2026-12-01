@@ -74,6 +74,7 @@ class RealtimeTracker:
         # Detection state
         self.character_pos: Optional[Position] = None
         self.character_facing: str = "UNKNOWN"  # LEFT, RIGHT, or UNKNOWN
+        self.character_width: Optional[int] = None  # Width of character template
         self.closest_block: Optional[BlockTracker] = None
         self.previous_distance: Optional[float] = None
         
@@ -128,26 +129,77 @@ class RealtimeTracker:
         # Convert to grayscale for matching
         return cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
     
-    def detect_character(self, screen: np.ndarray) -> Tuple[Optional[Position], str]:
-        """Detect character and determine which direction they're facing"""
+    def detect_character(self, screen: np.ndarray) -> Tuple[Optional[Position], str, Optional[int]]:
+        """Detect character and determine which direction they're facing
+        
+        Returns: (Position, facing_direction, template_width)
+        """
         
         # Try detecting character facing left
-        left_positions = self.detect_template(screen, self.character_left_template)
+        left_results = self.detect_template_with_size(screen, self.character_left_template)
         
         # Try detecting character facing right
-        right_positions = self.detect_template(screen, self.character_right_template)
+        right_results = self.detect_template_with_size(screen, self.character_right_template)
         
         # Determine which direction character is facing
-        if left_positions and right_positions:
+        if left_results and right_results:
             # Both detected - shouldn't happen normally, take the one with better match
             # For now, prioritize left
-            return left_positions[0], "LEFT"
-        elif left_positions:
-            return left_positions[0], "LEFT"
-        elif right_positions:
-            return right_positions[0], "RIGHT"
+            pos, width = left_results[0]
+            return pos, "LEFT", width
+        elif left_results:
+            pos, width = left_results[0]
+            return pos, "LEFT", width
+        elif right_results:
+            pos, width = right_results[0]
+            return pos, "RIGHT", width
         else:
-            return None, "UNKNOWN"
+            return None, "UNKNOWN", None
+    
+    def detect_template_with_size(self, screen: np.ndarray, template: np.ndarray, 
+                                  threshold: float = None) -> List[Tuple[Position, int]]:
+        """Detect all instances of template and return position with template width"""
+        if threshold is None:
+            threshold = self.MATCH_THRESHOLD
+        
+        # Template matching
+        result = cv2.matchTemplate(screen, template, cv2.TM_CCOEFF_NORMED)
+        
+        # Find all matches above threshold
+        locations = np.where(result >= threshold)
+        
+        # Convert to positions (center of template) with width info
+        h, w = template.shape
+        results = []
+        
+        for pt in zip(*locations[::-1]):
+            # Center of match
+            center_x = pt[0] + w // 2
+            center_y = pt[1] + h // 2
+            results.append((Position(center_x, center_y), w))
+        
+        # Remove duplicates
+        return self.remove_duplicates_with_width(results, min_distance=w // 2)
+    
+    def remove_duplicates_with_width(self, results: List[Tuple[Position, int]], 
+                                     min_distance: int = 20) -> List[Tuple[Position, int]]:
+        """Remove duplicate detections that are too close"""
+        if not results:
+            return []
+        
+        filtered = []
+        for pos, width in results:
+            # Check if too close to any already filtered position
+            is_duplicate = False
+            for existing_pos, _ in filtered:
+                if pos.distance_to(existing_pos) < min_distance:
+                    is_duplicate = True
+                    break
+            
+            if not is_duplicate:
+                filtered.append((pos, width))
+        
+        return filtered
     
     def detect_template(self, screen: np.ndarray, template: np.ndarray, 
                        threshold: float = None) -> List[Position]:
@@ -349,7 +401,8 @@ class RealtimeTracker:
                 screen = self.capture_screen()
                 
                 # Detect character (checks both left and right)
-                self.character_pos, self.character_facing = self.detect_character(screen)
+                char_result = self.detect_character(screen)
+                self.character_pos, self.character_facing, self.character_width = char_result
                 character_found = self.character_pos is not None
                 
                 # Detect blocks
