@@ -329,7 +329,7 @@ class AutoMoveTracker:
             
             # Hold mouse button down for 5 seconds
             pyautogui.mouseDown()
-            time.sleep(2.0)
+            time.sleep(2.5)
             pyautogui.mouseUp()
             
             print(f">>> Released mouse button")
